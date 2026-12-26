@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Surprise For You</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Georgia,serif;background:linear-gradient(160deg,#2a0a24,#6a1240);color:#fff;min-height:100vh;overflow-x:hidden}
+.screen{display:none;min-height:100vh;padding:24px 16px;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;position:relative;z-index:1}
+.screen.active{display:flex}
+h1{font-size:2rem;color:#ffd6e8}
+button,.btn{background:#ff4d88;border:0;color:#fff;padding:13px 32px;font-size:1.05rem;border-radius:30px;cursor:pointer}
+.float{position:fixed;top:-40px;pointer-events:none;animation:fall 7s linear forwards}
+@keyframes fall{to{transform:translateY(115vh) rotate(360deg)}}
+@keyframes beat{50%{scale:1.18}}
+#stage,#tree{position:relative;width:340px;height:420px}
+#heart{position:absolute;left:100px;top:40px;font-size:110px;animation:beat 1.2s infinite;transition:transform .6s,opacity .6s}
+#heart.burst{transform:scale(3);opacity:0}
+#arrow{position:absolute;left:10px;top:320px;font-size:64px;cursor:grab;touch-action:none;user-select:none}
+#tree{display:none}
+.wood{position:absolute;background:#8b5a2b;border-radius:8px;transform-origin:bottom;scale:1 0;transition:scale 1.5s}
+.leaf{position:absolute;scale:0;transition:scale .6s}
+#mini{position:absolute;left:150px;top:80px;font-size:42px;cursor:pointer;transition:top 1.5s cubic-bezier(.4,1.5,.5,1)}
+.paper{background:#fff8e7;color:#4a2c2a;padding:26px;border-radius:12px;max-width:380px;line-height:1.8}
+#box{display:none;position:fixed;inset:0;background:#000b;z-index:9;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:20px}
+#gallery{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+#gallery img{width:135px;height:175px;object-fit:cover;border:7px solid #fff;border-bottom-width:26px;rotate:-4deg}
+#gallery img:nth-child(even){rotate:4deg}
+#puzzle{display:grid;grid-template-columns:repeat(3,98px);gap:3px}
+#puzzle div{height:98px;background-size:294px 294px;cursor:pointer}
+#puzzle .sel{outline:4px solid #ffd6e8}
+.scratch{position:relative;width:300px;height:160px}
+.scratch div,.scratch canvas{position:absolute;inset:0;border-radius:12px}
+.scratch div{background:#fff;color:#d6246e;display:flex;align-items:center;justify-content:center;font-size:1.3rem;padding:10px}
+canvas{touch-action:none}
+#gift{font-size:110px;cursor:pointer;animation:beat 1.2s infinite}
+/* 3D Floating Hearts */
+.love-hearts {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  perspective: 1000px;
+  margin: 25px auto;
+}
+
+.love-hearts span {
+  display: inline-block;
+  font-size: 55px;
+  animation: heart3D 2s ease-in-out infinite;
+  filter: drop-shadow(0 12px 8px #ff174488);
+}
+
+.love-hearts span:nth-child(2) {
+  animation-delay: .2s;
+  font-size: 75px;
+}
+
+.love-hearts span:nth-child(3) {
+  animation-delay: .4s;
+}
+
+.love-hearts span:nth-child(4) {
+  animation-delay: .6s;
+  font-size: 65px;
+}
+
+.love-hearts span:nth-child(5) {
+  animation-delay: .8s;
+}
+
+@keyframes heart3D {
+  0% {
+    transform: rotateY(0deg) rotateX(0deg) translateY(0) scale(1);
+  }
+  25% {
+    transform: rotateY(180deg) rotateX(20deg) translateY(-25px) scale(1.3);
+  }
+  50% {
+    transform: rotateY(360deg) rotateX(-20deg) translateY(0) scale(1);
+  }
+  75% {
+    transform: rotateY(540deg) rotateX(20deg) translateY(-20px) scale(1.2);
+  }
+  100% {
+    transform: rotateY(720deg) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+</style>
+</head>
+<body>
+<div class="screen active" id="s1">
+  <h1>A surprise for you</h1>
+  <p id="hint">Drag the arrow and hit the heart</p>
+  <div id="stage"><div id="heart">❤️</div><div id="arrow">🏹</div></div>
+  <div id="tree"></div>
+  <button id="next1" style="display:none" onclick="go('s2')">Continue</button>
+</div>
+<div class="screen" id="s2">
+  <h1>Tell me your name</h1>
+  <input id="name" placeholder="Your name" style="padding:12px 20px;border-radius:25px;border:0;font-size:1.1rem;text-align:center">
+  <button onclick="go('s3')">Next</button>
+</div>
+<div class="screen" id="s3">
+  <h1>Our memories</h1>
+  <div id="gallery"></div>
+
+  <button onclick="go('s4')">Next</button>
+</div>
+<div class="screen" id="s4">
+  <h1>Photo puzzle</h1>  <p id="pmsg">Tap two pieces to swap them</p>
+  <div id="puzzle"></div>
+  <button onclick="go('s5')">Next</button>
+</div>
+<div class="screen" id="s5">
+  <h1>A letter for you</h1>
+  <div class="paper" id="letter"></div>
+  <audio src="audio.mp3" controls></audio>
+  <button onclick="go('s6')">Next</button>
+</div>
+<div class="screen" id="s6">
+  <h1>Scratch to reveal</h1>
+  <div class="scratch"><div id="secret"></div><canvas id="card" width="300" height="160"></canvas></div>
+  <button onclick="go('s7')">Last surprise</button>
+</div>
+<div class="screen" id="s7">
+  <div id="gift" onclick="openGift()">🎁</div><div class="love-hearts" id="loveHearts" style="display:none;">
+  <span>❤️</span>
+  <span>💖</span>
+  <span>💕</span>
+  <span>💗</span>
+  <span>💘</span>
+  <span>💝</span>
+  <span>❤️</span>
+</div>
+
+  <h1 id="final">Tap the gift</h1>
+</div>
+<div id="box"><div class="paper" id="msg"></div><button onclick="closeBox()">Close</button></div>
+
+<script>
+/* ===== EDIT THIS PART ===== */
+var PHOTOS = [
+  'images.jfif',
+  'iamgess.jfif',
+  
+];
+var HEART_MESSAGE = 'You are the best thing that ever happened to me. I love you more every day!';
+var LETTER = 'Every day with you is my favourite day. When you smile, my whole world lights up. This little surprise is only for you.';
+var SECRET = 'You dont know how much i love you but i still love as you parents loves';
+var FINAL_TEXT = 'Happy Birthday my dear love !';
+/* ========================== */
+
+function el(id){ return document.getElementById(id); }
+var puzzlePhoto = PHOTOS[0], order = null, sel = -1, typed = false;
+el('secret').textContent = SECRET;
+
+function go(id){
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.toggle('active', s.id === id); });
+  if (id === 's4' && !order) buildPuzzle();
+  if (id === 's5') typeLetter();
+}
+function makeHeart(){
+  var h = document.createElement('div');
+  h.className = 'float';
+  h.textContent = ['❤️','💖','💕','🌹'][Math.floor(Math.random()*4)];
+  h.style.left = Math.random()*95 + 'vw';
+  document.body.appendChild(h);
+  setTimeout(function(){ h.remove(); }, 7000);
+}
+setInterval(makeHeart, 1200);
+
+/* Arrow and heart */
+var arrow = el('arrow'), drag = false, hit = false;
+arrow.onpointerdown = function(e){ drag = true; arrow.setPointerCapture(e.pointerId); e.preventDefault(); };
+arrow.onpointerup = function(){ drag = false; };
+arrow.onpointermove = function(e){
+  if (!drag || hit) return;
+  var s = el('stage').getBoundingClientRect();
+  var x = e.clientX - s.left - 32, y = e.clientY - s.top - 32;
+  arrow.style.left = x + 'px';
+  arrow.style.top = y + 'px';
+  if (x > 70 && x < 220 && y > 40 && y < 160) {
+    hit = true;
+    arrow.style.display = 'none';
+    el('heart').style.animation = 'none';
+    el('heart').classList.add('burst');
+    setTimeout(growTree, 700);
+  }
+};
+
+/* Tree */
+function add(cls, css, text){
+  var d = document.createElement('div');
+  d.className = cls;
+  d.style.cssText = css;
+  d.textContent = text || '';
+  el('tree').appendChild(d);
+  return d;
+}
+function growTree(){
+  el('stage').style.display = 'none';
+  el('tree').style.display = 'block';
+  el('hint').textContent = 'Look what grew from your love';
+  var wood = [
+    add('wood','left:158px;bottom:0;width:24px;height:230px'),
+    add('wood','left:164px;bottom:140px;width:11px;height:130px;rotate:-48deg'),
+    add('wood','left:164px;bottom:160px;width:11px;height:130px;rotate:48deg')
+  ];
+  setTimeout(function(){ wood.forEach(function(w){ w.style.scale = '1 1'; }); }, 50);
+  for (var i = 0; i < 45; i++) (function(i){
+    setTimeout(function(){
+      var a = Math.random()*6.28, r = Math.sqrt(Math.random());
+      var leaf = add('leaf','left:' + (158 + Math.cos(a)*r*140) + 'px;top:' + (115 + Math.sin(a)*r*100) + 'px;font-size:' + (18 + Math.random()*14) + 'px', ['❤️','💖','💗','💕'][i%4]);
+      setTimeout(function(){ leaf.style.scale = '1'; leaf.style.animation = 'beat 2s infinite'; }, 40);
+    }, 1500 + i*90);
+  })(i);
+  setTimeout(dropHeart, 6200);
+}
+function dropHeart(){
+  var m = add('', '', '💝');
+  m.id = 'mini';
+  setTimeout(function(){ m.style.top = '360px'; }, 50);
+  el('hint').textContent = 'Tap the little heart';
+  m.onclick = function(){
+    m.textContent = '💖';
+    el('msg').textContent = HEART_MESSAGE;
+    el('box').style.display = 'flex';
+  };
+}
+function closeBox(){
+  el('box').style.display = 'none';
+  el('next1').style.display = 'block';
+}
+
+/* Photos */
+function addPhoto(src){
+  var img = document.createElement('img');
+  img.onerror = function(){ img.remove(); };
+  img.src = src;
+  el('gallery').appendChild(img);
+}
+PHOTOS.forEach(addPhoto);
+el('upload').onchange = function(e){
+  Array.from(e.target.files).forEach(function(f){
+    puzzlePhoto = URL.createObjectURL(f);
+    addPhoto(puzzlePhoto);
+    order = null;
+  });
+};
+
+/* Puzzle */
+function solved(){ return order.every(function(v,i){ return v === i; }); }
+function buildPuzzle(){
+  order = [0,1,2,3,4,5,6,7,8];
+  do { order.sort(function(){ return Math.random() - 0.5; }); } while (solved());
+  sel = -1;
+  el('pmsg').textContent = 'Tap two pieces to swap them';
+  draw();
+}
+function draw(){
+  el('puzzle').innerHTML = '';
+  order.forEach(function(p, pos){
+    var t = document.createElement('div');
+    t.style.backgroundImage = 'url("' + puzzlePhoto + '")';
+    t.style.backgroundPosition = (-(p%3)*98) + 'px ' + (-Math.floor(p/3)*98) + 'px';
+    if (pos === sel) t.className = 'sel';
+    t.onclick = function(){
+      if (sel < 0) sel = pos;
+      else { var k = order[sel]; order[sel] = order[pos]; order[pos] = k; sel = -1; }
+      draw();
+      if (solved()) el('pmsg').textContent = 'You solved it! 💖';
+    };
+    el('puzzle').appendChild(t);
+  });
+}
+
+/* Letter */
+function typeLetter(){
+  if (typed) return;
+  typed = true;
+  var i = 0, t = setInterval(function(){
+    el('letter').textContent = LETTER.slice(0, ++i);
+    if (i >= LETTER.length) clearInterval(t);
+  }, 50);
+}
+
+/* Scratch card */
+var card = el('card'), ctx = card.getContext('2d'), rub = false;
+ctx.fillStyle = '#c0c0c0';
+ctx.fillRect(0,0,300,160);
+ctx.fillStyle = '#555';
+ctx.font = '20px sans-serif';
+ctx.fillText('Scratch here', 92, 87);
+ctx.globalCompositeOperation = 'destination-out';
+card.onpointerdown = function(){ rub = true; };
+document.addEventListener('pointerup', function(){ rub = false; });
+card.onpointermove = function(e){
+  if (!rub) return;
+  var r = card.getBoundingClientRect();
+  ctx.beginPath();
+  ctx.arc(e.clientX - r.left, e.clientY - r.top, 22, 0, 6.3);
+  ctx.fill();
+};
+
+/* Gift */
+function openGift(){
+  el('gift').textContent = '💗🫶🏻🫵🏻💯';
+  el('final').textContent = FINAL_TEXT + ' ' + el('name').value + ', I love you forever ❤️';
+  for (var i = 0; i < 40; i++) setTimeout(makeHeart, i*80);
+}
+</script>
+</body>
+</html>
